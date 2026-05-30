@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenAI Proxy 管理后台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['DM Sans', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    },
+                    colors: {
+                        slate: {
+                            925: '#0c1222',
+                            950: '#080f1e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 基础样式 */
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border: #e2e8f0;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', system-ui, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* 标签页动画 */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 卡片悬停效果 */
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.15s ease;
+        }
+
+        .card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        /* 按钮样式 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.15s ease;
+            cursor: pointer;
+            border: none;
+            outline: none;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        .btn-danger {
+            background: #fef2f2;
+            color: var(--danger);
+            border: 1px solid #fecaca;
+        }
+
+        .btn-danger:hover {
+            background: #fee2e2;
+        }
+
+        .btn-success {
+            background: #ecfdf5;
+            color: var(--success);
+            border: 1px solid #a7f3d0;
+        }
+
+        .btn-success:hover {
+            background: #d1fae5;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        /* 输入框样式 */
+        .input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.15s ease;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .input::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* 表格样式 */
+        .table-container {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: var(--bg-tertiary);
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 12px 16px;
+            font-size: 14px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: #f8fafc;
+        }
+
+        /* 状态徽章 */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: #ecfdf5;
+            color: #059669;
+        }
+
+        .badge-danger {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .badge-warning {
+            background: #fffbeb;
+            color: #d97706;
+        }
+
+        .badge-info {
+            background: #eff6ff;
+            color: #2563eb;
+        }
+
+        /* 模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.15s ease;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 560px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.2s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Toast 提示 */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            animation: slideIn 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            max-width: 360px;
+        }
+
+        .toast-success { border-left: 3px solid var(--success); }
+        .toast-error { border-left: 3px solid var(--danger); }
+        .toast-warning { border-left: 3px solid var(--warning); }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* 加载动画 */
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 统计卡片 */
+        .stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .stat-card .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 关键显示 */
+        .key-display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            background: var(--bg-tertiary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 16px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <!-- 认证遮罩 -->
+    <div id="auth-overlay" class="fixed inset-0 bg-white z-50 flex items-center justify-center">
+        <div class="text-center">
+            <div class="w-16 h-16 mx-auto mb-6 rounded-2xl bg-blue-50 flex items-center justify-center">
+                <i data-lucide="shield" class="w-8 h-8 text-blue-500"></i>
+            </div>
+            <h1 class="text-2xl font-semibold mb-2">OpenAI Proxy 管理后台</h1>
+            <p class="text-slate-500 mb-6">请输入管理员令牌以继续</p>
+            <div class="flex gap-3 max-w-sm mx-auto">
+                <input id="admin-token-input" type="password" placeholder="Admin Token" class="input flex-1">
+                <button onclick="handleLogin()" class="btn btn-primary">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    登录
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主界面 -->
+    <div id="app" class="hidden">
+        <!-- 顶部导航 -->
+        <header class="sticky top-0 z-40 bg-white border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-blue-500 flex items-center justify-center">
+                        <i data-lucide="zap" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-semibold">OpenAI Proxy</h1>
+                        <p class="text-xs text-slate-500">管理控制台</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span id="connection-status" class="badge badge-success">
+                        <i data-lucide="circle" class="w-2 h-2 fill-current"></i>
+                        已连接
+                    </span>
+                    <button onclick="handleLogout()" class="btn btn-secondary btn-sm">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        退出
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 标签导航 -->
+        <nav class="bg-white border-b border-slate-200 sticky top-16 z-30">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="flex gap-1">
+                    <button onclick="switchTab('overview')" data-tab="overview" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 inline mr-2"></i>
+                        系统总览
+                    </button>
+                    <button onclick="switchTab('keys')" data-tab="keys" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                        <i data-lucide="key" class="w-4 h-4 inline mr-2"></i>
+                        Key 管理
+                    </button>
+                    <button onclick="switchTab('upstreams')" data-tab="upstreams" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                        <i data-lucide="server" class="w-4 h-4 inline mr-2"></i>
+                        上游管理
+                    </button>
+                    <button onclick="switchTab('models')" data-tab="models" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                        <i data-lucide="boxes" class="w-4 h-4 inline mr-2"></i>
+                        模型管理
+                    </button>
+                    <button onclick="switchTab('logs')" data-tab="logs" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                        <i data-lucide="scroll-text" class="w-4 h-4 inline mr-2"></i>
+                        访问日志
+                    </button>
+                    <button onclick="switchTab('stats')" data-tab="stats" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 inline mr-2"></i>
+                        统计分析
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 主内容区 -->
+        <main class="max-w-7xl mx-auto px-6 py-6">
+            <!-- 系统总览 -->
+            <div id="tab-overview" class="tab-content"></div>
+            <!-- Key 管理 -->
+            <div id="tab-keys" class="tab-content"></div>
+            <!-- 上游管理 -->
+            <div id="tab-upstreams" class="tab-content"></div>
+            <!-- 模型管理 -->
+            <div id="tab-models" class="tab-content"></div>
+            <!-- 访问日志 -->
+            <div id="tab-logs" class="tab-content"></div>
+            <!-- 统计分析 -->
+            <div id="tab-stats" class="tab-content"></div>
+        </main>
+    </div>
+
+    <!-- 模态框容器 -->
+    <div id="modal-container"></div>
+
+    <!-- Toast 容器 -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script>
+        // ========== 配置 ==========
+        const API_BASE = window.location.origin + '/admin';
+        const LS_KEY = 'openai_proxy_admin_token';
+
+        // ========== 状态管理 ==========
+        let adminToken = localStorage.getItem(LS_KEY) || '';
+        let currentTab = 'overview';
+
+        // ========== API 工具函数 ==========
+        async function api(method, path, body = null) {
+            const opts = {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Admin-Token': adminToken
+                }
+            };
+            if (body && method !== 'GET') {
+                opts.body = JSON.stringify(body);
+            }
+            const resp = await fetch(API_BASE + path, opts);
+            if (resp.status === 401) {
+                handleLogout();
+                throw new Error('认证已过期，请重新登录');
+            }
+            const data = await resp.json();
+            if (!resp.ok) {
+                throw new Error(data.error || `请求失败 (${resp.status})`);
+            }
+            return data;
+        }
+
+        // ========== Toast 提示 ==========
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const icons = {
+                success: '<i data-lucide="check-circle" class="w-5 h-5 text-emerald-500"></i>',
+                error: '<i data-lucide="alert-circle" class="w-5 h-5 text-red-500"></i>',
+                warning: '<i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500"></i>'
+            };
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `${icons[type] || icons.success}<span class="text-sm">${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.style.animation = 'fadeIn 0.2s ease reverse';
+                setTimeout(() => toast.remove(), 200);
+            }, 3000);
+        }
+
+        // ========== 模态框 ==========
+        // 模态框回调存储
+        let modalCallback = null;
+
+        function showModal(title, content, onConfirm = null) {
+            const container = document.getElementById('modal-container');
+            modalCallback = onConfirm;
+            container.innerHTML = `
+                <div class="modal active" onclick="if(event.target===this)closeModal()">
+                    <div class="modal-content">
+                        <div class="flex items-center justify-between mb-5">
+                            <h3 class="text-lg font-semibold">${title}</h3>
+                            <button onclick="closeModal()" class="p-1 hover:bg-slate-100 rounded-lg transition-colors">
+                                <i data-lucide="x" class="w-5 h-5 text-slate-400"></i>
+                            </button>
+                        </div>
+                        <div id="modal-body">${content}</div>
+                        ${onConfirm ? `
+                        <div class="flex justify-end gap-3 mt-6 pt-4 border-t">
+                            <button onclick="closeModal()" class="btn btn-secondary">取消</button>
+                            <button onclick="handleModalConfirm()" class="btn btn-primary">确认</button>
+                        </div>` : ''}
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function handleModalConfirm() {
+            if (modalCallback) {
+                modalCallback();
+            }
+        }
+
+        function closeModal() {
+            modalCallback = null;
+            document.getElementById('modal-container').innerHTML = '';
+        }
+
+        // ========== 认证 ==========
+        function handleLogin() {
+            const input = document.getElementById('admin-token-input');
+            adminToken = input.value.trim();
+            if (!adminToken) {
+                showToast('请输入管理员令牌', 'warning');
+                return;
+            }
+            localStorage.setItem(LS_KEY, adminToken);
+            initApp();
+        }
+
+        function handleLogout() {
+            adminToken = '';
+            localStorage.removeItem(LS_KEY);
+            document.getElementById('app').classList.add('hidden');
+            document.getElementById('auth-overlay').classList.remove('hidden');
+            document.getElementById('admin-token-input').value = '';
+        }
+
+        // ========== 标签切换 ==========
+        function switchTab(tab) {
+            currentTab = tab;
+            // 更新按钮样式
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tab) {
+                    btn.classList.add('border-blue-500', 'text-blue-600');
+                    btn.classList.remove('border-transparent', 'text-slate-500');
+                } else {
+                    btn.classList.remove('border-blue-500', 'text-blue-600');
+                    btn.classList.add('border-transparent', 'text-slate-500');
+                }
+            });
+            // 切换内容
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            // 加载数据
+            loadTabData(tab);
+        }
+
+        function loadTabData(tab) {
+            switch(tab) {
+                case 'overview': loadOverview(); break;
+                case 'keys': loadKeys(); break;
+                case 'upstreams': loadUpstreams(); break;
+                case 'models': loadModels(); break;
+                case 'logs': loadLogs(); break;
+                case 'stats': loadStats(); break;
+            }
+        }
+
+        // ========== 工具函数 ==========
+        function formatTime(iso) {
+            if (!iso) return '-';
+            return new Date(iso).toLocaleString('zh-CN');
+        }
+
+        function formatNumber(num) {
+            if (num === null || num === undefined) return '-';
+            return num.toLocaleString('zh-CN');
+        }
+
+        function maskKey(key) {
+            if (!key || key.length < 10) return key;
+            return key.substring(0, 7) + '...' + key.substring(key.length - 4);
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('已复制到剪贴板');
+            }).catch(() => {
+                // 降级方案
+                const input = document.createElement('input');
+                input.value = text;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand('copy');
+                document.body.removeChild(input);
+                showToast('已复制到剪贴板');
+            });
+        }
+
+        // ========== 初始化 ==========
+        async function initApp() {
+            try {
+                await api('GET', '/status/overview');
+                document.getElementById('auth-overlay').classList.add('hidden');
+                document.getElementById('app').classList.remove('hidden');
+                lucide.createIcons();
+                switchTab('overview');
+            } catch (e) {
+                showToast(e.message || '认证失败', 'error');
+                adminToken = '';
+                localStorage.removeItem(LS_KEY);
+            }
+        }
+
+        // ========== 统计分析 ==========
+        let statsCharts = {};
+
+        async function loadStats() {
+            const container = document.getElementById('tab-stats');
+            container.innerHTML = `
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-xl font-semibold">统计分析</h2>
+                        <p class="text-sm text-slate-500 mt-1">请求量、Token 使用和 Key 维度统计</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <select id="stats-group-by" class="input text-sm" style="width:auto" onchange="loadStatsData()">
+                            <option value="api_key">按 Key</option>
+                            <option value="model">按模型</option>
+                            <option value="status_code">按状态码</option>
+                            <option value="upstream">按上游</option>
+                        </select>
+                        <button onclick="loadStatsData()" class="btn btn-secondary btn-sm">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            刷新
+                        </button>
+                    </div>
+                </div>
+                <div id="stats-content">
+                    <div class="flex items-center justify-center py-20"><div class="spinner"></div></div>
+                </div>
+            `;
+            lucide.createIcons();
+            await loadStatsData();
+        }
+
+        async function loadStatsData() {
+            const container = document.getElementById('stats-content');
+            if (!container) return;
+
+            const groupBy = document.getElementById('stats-group-by')?.value || 'api_key';
+
+            try {
+                const res = await api('GET', `/logs/stats?group_by=${groupBy}`);
+                const result = res.data || {};
+                const stats = result.groups || [];
+                const summary = result;
+
+                container.innerHTML = `
+                    <!-- 汇总卡片 -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <div class="stat-card">
+                            <div class="text-sm text-slate-500 mb-1">总请求数</div>
+                            <div class="text-2xl font-bold">${formatNumber(summary.total_requests || 0)}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="text-sm text-slate-500 mb-1">成功请求数</div>
+                            <div class="text-2xl font-bold text-emerald-600">${formatNumber(summary.successful_requests || 0)}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="text-sm text-slate-500 mb-1">总 Token 数</div>
+                            <div class="text-2xl font-bold">${formatNumber(summary.total_tokens || 0)}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="text-sm text-slate-500 mb-1">平均耗时</div>
+                            <div class="text-2xl font-bold">${summary.avg_latency_ms ? Math.round(summary.avg_latency_ms) + 'ms' : '-'}</div>
+                        </div>
+                    </div>
+
+                    <!-- 图表 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+                        <div class="card p-5">
+                            <h3 class="font-semibold mb-4">请求数分布</h3>
+                            <div style="height: 280px; position: relative;">
+                                <canvas id="chart-requests"></canvas>
+                            </div>
+                        </div>
+                        <div class="card p-5">
+                            <h3 class="font-semibold mb-4">Token 使用分布</h3>
+                            <div style="height: 280px; position: relative;">
+                                <canvas id="chart-tokens"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 明细表格 -->
+                    ${stats.length ? `
+                    <div class="card p-5">
+                        <h3 class="font-semibold mb-4">详细数据</h3>
+                        <div class="table-container" style="border:none">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>${getGroupByLabel(groupBy)}</th>
+                                        <th>请求数</th>
+                                        <th>Prompt Tokens</th>
+                                        <th>Completion Tokens</th>
+                                        <th>Total Tokens</th>
+                                        <th>平均耗时</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${stats.map(s => `
+                                    <tr>
+                                        <td class="font-medium">${s.group || '-'}</td>
+                                        <td>${formatNumber(s.requests || 0)}</td>
+                                        <td>${formatNumber(s.prompt_tokens || 0)}</td>
+                                        <td>${formatNumber(s.completion_tokens || 0)}</td>
+                                        <td>${formatNumber(s.total_tokens || 0)}</td>
+                                        <td>${s.avg_latency_ms ? Math.round(s.avg_latency_ms) + 'ms' : '-'}</td>
+                                    </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    ` : `
+                    <div class="empty-state">
+                        <i data-lucide="bar-chart" class="w-12 h-12 mx-auto text-slate-300"></i>
+                        <p class="mt-3 text-slate-500">暂无统计数据</p>
+                    </div>
+                    `}
+                `;
+                lucide.createIcons();
+
+                // 渲染图表
+                if (stats.length) {
+                    renderStatsCharts(stats);
+                }
+            } catch (e) {
+                container.innerHTML = `
+                    <div class="text-center py-20 text-red-500">
+                        <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3"></i>
+                        <p>${e.message}</p>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        function getGroupByLabel(groupBy) {
+            const labels = {
+                api_key: 'API Key',
+                model: '模型',
+                status_code: '状态码',
+                upstream: '上游'
+            };
+            return labels[groupBy] || groupBy;
+        }
+
+        function renderStatsCharts(stats) {
+            // 销毁旧图表
+            Object.values(statsCharts).forEach(c => c.destroy());
+            statsCharts = {};
+
+            const labels = stats.map(s => {
+                const g = s.group || '未知';
+                return g.length > 20 ? g.substring(0, 20) + '...' : g;
+            });
+            const colors = [
+                '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
+                '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#6366f1'
+            ];
+
+            // 请求数饼图
+            const reqCtx = document.getElementById('chart-requests');
+            if (reqCtx) {
+                statsCharts.requests = new Chart(reqCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels,
+                        datasets: [{
+                            data: stats.map(s => s.requests || 0),
+                            backgroundColor: colors.slice(0, stats.length),
+                            borderWidth: 0,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { padding: 12, usePointStyle: true, font: { size: 11 } }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Token 柱状图
+            const tokenCtx = document.getElementById('chart-tokens');
+            if (tokenCtx) {
+                statsCharts.tokens = new Chart(tokenCtx, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: 'Prompt Tokens',
+                                data: stats.map(s => s.prompt_tokens || 0),
+                                backgroundColor: '#3b82f6',
+                                borderRadius: 4
+                            },
+                            {
+                                label: 'Completion Tokens',
+                                data: stats.map(s => s.completion_tokens || 0),
+                                backgroundColor: '#10b981',
+                                borderRadius: 4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { stacked: true, grid: { display: false } },
+                            y: { stacked: true, grid: { color: '#f1f5f9' } }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { padding: 12, usePointStyle: true, font: { size: 11 } }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ========== 访问日志 ==========
+        let logsPage = 1;
+        let logsPageSize = 20;
+        let logsTotal = 0;
+        let logsFilters = {};
+
+        async function loadLogs() {
+            const container = document.getElementById('tab-logs');
+            container.innerHTML = `
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-xl font-semibold">访问日志</h2>
+                        <p class="text-sm text-slate-500 mt-1">查看 API 请求记录和 Token 使用情况</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="showCleanupLogs()" class="btn btn-danger btn-sm">
+                            <i data-lucide="trash" class="w-4 h-4"></i>
+                            清理日志
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 过滤器 -->
+                <div class="card p-4 mb-4">
+                    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">开始时间</label>
+                            <input id="log-start" type="datetime-local" class="input text-sm" onchange="applyLogsFilter()">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">结束时间</label>
+                            <input id="log-end" type="datetime-local" class="input text-sm" onchange="applyLogsFilter()">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">模型</label>
+                            <input id="log-model" class="input text-sm" placeholder="gpt-4" onchange="applyLogsFilter()">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">状态码</label>
+                            <select id="log-status" class="input text-sm" onchange="applyLogsFilter()">
+                                <option value="">全部</option>
+                                <option value="200">200</option>
+                                <option value="400">400</option>
+                                <option value="401">401</option>
+                                <option value="429">429</option>
+                                <option value="500">500</option>
+                                <option value="502">502</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">Key ID</label>
+                            <input id="log-key-id" type="number" class="input text-sm" placeholder="ID" onchange="applyLogsFilter()">
+                        </div>
+                        <div class="flex items-end">
+                            <button onclick="resetLogsFilter()" class="btn btn-secondary btn-sm w-full">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                                重置
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="logs-content">
+                    <div class="flex items-center justify-center py-20"><div class="spinner"></div></div>
+                </div>
+            `;
+            lucide.createIcons();
+            await fetchLogs();
+        }
+
+        function applyLogsFilter() {
+            logsFilters = {};
+            const start = document.getElementById('log-start')?.value;
+            const end = document.getElementById('log-end')?.value;
+            const model = document.getElementById('log-model')?.value?.trim();
+            const status = document.getElementById('log-status')?.value;
+            const keyId = document.getElementById('log-key-id')?.value;
+
+            if (start) logsFilters.start_time = new Date(start).toISOString();
+            if (end) logsFilters.end_time = new Date(end).toISOString();
+            if (model) logsFilters.model = model;
+            if (status) logsFilters.status_code = parseInt(status);
+            if (keyId) logsFilters.api_key_id = parseInt(keyId);
+
+            logsPage = 1;
+            fetchLogs();
+        }
+
+        function resetLogsFilter() {
+            ['log-start', 'log-end', 'log-model', 'log-status', 'log-key-id'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            logsFilters = {};
+            logsPage = 1;
+            fetchLogs();
+        }
+
+        async function fetchLogs() {
+            const container = document.getElementById('logs-content');
+            if (!container) return;
+
+            const params = new URLSearchParams({
+                page: logsPage,
+                page_size: logsPageSize,
+                ...logsFilters
+            });
+
+            try {
+                const res = await api('GET', `/logs?${params}`);
+                const logs = res.data || [];
+                logsTotal = res.meta?.total || 0;
+                const totalPages = Math.ceil(logsTotal / logsPageSize);
+
+                container.innerHTML = `
+                    <div class="table-container mb-4">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>时间</th>
+                                    <th>Key</th>
+                                    <th>模型</th>
+                                    <th>状态</th>
+                                    <th>耗时</th>
+                                    <th>Tokens</th>
+                                    <th>上游</th>
+                                    <th>流式</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${logs.length ? logs.map(l => `
+                                <tr>
+                                    <td class="text-sm text-slate-500 whitespace-nowrap">${formatTime(l.created_at)}</td>
+                                    <td>
+                                        <span class="text-sm">${l.api_key_name || `#${l.api_key_id}`}</span>
+                                    </td>
+                                    <td>
+                                        <code class="text-xs bg-slate-50 px-2 py-0.5 rounded">${l.model || '-'}</code>
+                                    </td>
+                                    <td>
+                                        <span class="badge ${l.status_code >= 200 && l.status_code < 300 ? 'badge-success' : l.status_code >= 400 ? 'badge-danger' : 'badge-warning'}">
+                                            ${l.status_code}
+                                        </span>
+                                    </td>
+                                    <td class="text-sm font-mono">${l.latency_ms ? l.latency_ms + 'ms' : '-'}</td>
+                                    <td>
+                                        <div class="text-xs">
+                                            <span class="text-slate-500">输入:</span> ${formatNumber(l.prompt_tokens || 0)}
+                                            <span class="text-slate-500">输出:</span> ${formatNumber(l.completion_tokens || 0)}
+                                        </div>
+                                    </td>
+                                    <td class="text-sm text-slate-500">${l.upstream_name || '-'}</td>
+                                    <td>
+                                        ${l.stream ? '<span class="badge badge-info">SSE</span>' : '<span class="text-slate-400">-</span>'}
+                                    </td>
+                                </tr>
+                                `).join('') : `
+                                <tr>
+                                    <td colspan="8" class="text-center py-12 text-slate-400">暂无日志记录</td>
+                                </tr>
+                                `}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 分页 -->
+                    ${logsTotal > 0 ? `
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-slate-500">共 ${formatNumber(logsTotal)} 条记录</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="changePage(-1)" ${logsPage <= 1 ? 'disabled' : ''} class="btn btn-secondary btn-sm" ${logsPage <= 1 ? 'style="opacity:0.5;cursor:not-allowed"' : ''}>
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+                            <span class="text-sm text-slate-600">第 ${logsPage} / ${totalPages} 页</span>
+                            <button onclick="changePage(1)" ${logsPage >= totalPages ? 'disabled' : ''} class="btn btn-secondary btn-sm" ${logsPage >= totalPages ? 'style="opacity:0.5;cursor:not-allowed"' : ''}>
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    ` : ''}
+                `;
+                lucide.createIcons();
+            } catch (e) {
+                container.innerHTML = `
+                    <div class="text-center py-20 text-red-500">
+                        <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3"></i>
+                        <p>${e.message}</p>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        function changePage(delta) {
+            const totalPages = Math.ceil(logsTotal / logsPageSize);
+            logsPage = Math.max(1, Math.min(totalPages, logsPage + delta));
+            fetchLogs();
+        }
+
+        function showCleanupLogs() {
+            showModal('清理日志', `
+                <div class="space-y-4">
+                    <p class="text-slate-600">选择要清理的时间范围，早于指定时间的日志将被删除。</p>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">保留最近</label>
+                        <select id="cleanup-days" class="input">
+                            <option value="7">7 天</option>
+                            <option value="14">14 天</option>
+                            <option value="30" selected>30 天</option>
+                            <option value="90">90 天</option>
+                            <option value="0">全部删除</option>
+                        </select>
+                    </div>
+                </div>
+            `, async () => {
+                try {
+                    const days = parseInt(document.getElementById('cleanup-days').value);
+                    const body = days > 0 ? { keep_days: days } : { before: new Date(0).toISOString() };
+                    const res = await api('DELETE', '/logs', body);
+                    closeModal();
+                    showToast(`已清理 ${res.meta?.deleted || 0} 条日志`);
+                    fetchLogs();
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+        }
+
+        // ========== 上游管理 ==========
+        let upstreamsData = [];
+
+        async function loadUpstreams() {
+            const container = document.getElementById('tab-upstreams');
+            container.innerHTML = `
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-xl font-semibold">上游管理</h2>
+                        <p class="text-sm text-slate-500 mt-1">管理 OpenAI 兼容的上游服务节点</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="refreshAllModels()" class="btn btn-secondary btn-sm">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            刷新模型列表
+                        </button>
+                        <button onclick="showAllModels()" class="btn btn-secondary btn-sm">
+                            <i data-lucide="list" class="w-4 h-4"></i>
+                            查看所有模型
+                        </button>
+                        <button onclick="showCreateUpstream()" class="btn btn-primary btn-sm">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            添加上游
+                        </button>
+                    </div>
+                </div>
+                <div id="upstreams-content">
+                    <div class="flex items-center justify-center py-20"><div class="spinner"></div></div>
+                </div>
+            `;
+            lucide.createIcons();
+
+            try {
+                const res = await api('GET', '/upstreams');
+                upstreamsData = res.data || [];
+                renderUpstreamsTable();
+            } catch (e) {
+                document.getElementById('upstreams-content').innerHTML = `
+                    <div class="text-center py-20 text-red-500">
+                        <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3"></i>
+                        <p>${e.message}</p>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        function renderUpstreamsTable() {
+            const container = document.getElementById('upstreams-content');
+            if (!upstreamsData.length) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i data-lucide="server" class="w-12 h-12 mx-auto text-slate-300"></i>
+                        <p class="mt-3 text-slate-500">暂无上游节点</p>
+                        <button onclick="showCreateUpstream()" class="btn btn-primary btn-sm mt-4">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            添加第一个上游
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>名称</th>
+                                <th>地址</th>
+                                <th>API Key</th>
+                                <th>权重</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                                <th class="text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${upstreamsData.map(u => `
+                            <tr>
+                                <td class="font-medium">${u.name || '-'}</td>
+                                <td>
+                                    <code class="text-xs bg-slate-50 px-2 py-1 rounded font-mono">${u.base_url}</code>
+                                </td>
+                                <td>
+                                    <code class="text-xs font-mono">${maskKey(u.api_key)}</code>
+                                </td>
+                                <td>
+                                    <span class="font-medium">${u.weight || 1}</span>
+                                </td>
+                                <td>
+                                    <span class="badge ${u.enabled ? 'badge-success' : 'badge-danger'}">
+                                        <i data-lucide="circle" class="w-2 h-2 fill-current"></i>
+                                        ${u.enabled ? '启用' : '禁用'}
+                                    </span>
+                                </td>
+                                <td class="text-sm text-slate-500">${formatTime(u.created_at)}</td>
+                                <td class="text-right">
+                                    <div class="flex items-center justify-end gap-1">
+                                        <button onclick="showUpstreamModels(${u.id}, '${u.name || ''}')" class="btn btn-sm btn-secondary" style="padding:4px 10px;font-size:12px" title="查看模型">
+                                            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                                            模型
+                                        </button>
+                                        <button onclick="testUpstream(${u.id})" class="btn btn-sm btn-secondary" style="padding:4px 10px;font-size:12px" title="测试连接">
+                                            <i data-lucide="plug" class="w-3.5 h-3.5"></i>
+                                            测试
+                                        </button>
+                                        <button onclick="toggleUpstream(${u.id}, ${!u.enabled})" class="btn btn-sm ${u.enabled ? 'btn-warning' : 'btn-success'}" style="padding:4px 10px;font-size:12px">
+                                            ${u.enabled ? '禁用' : '启用'}
+                                        </button>
+                                        <button onclick="showEditUpstream(${u.id})" class="p-1.5 hover:bg-slate-100 rounded-lg transition-colors" title="编辑">
+                                            <i data-lucide="pencil" class="w-4 h-4 text-slate-500"></i>
+                                        </button>
+                                        <button onclick="deleteUpstream(${u.id}, '${u.name || u.base_url}')" class="p-1.5 hover:bg-red-50 rounded-lg transition-colors" title="删除">
+                                            <i data-lucide="trash-2" class="w-4 h-4 text-red-400"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function showCreateUpstream() {
+            showModal('添加上游节点', `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">名称</label>
+                        <input id="up-name" class="input" placeholder="例如：OpenAI 主节点">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Base URL</label>
+                        <input id="up-url" class="input font-mono" placeholder="https://api.openai.com">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">API Key</label>
+                        <input id="up-key" type="password" class="input font-mono" placeholder="sk-...">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">权重（负载均衡比例）</label>
+                        <input id="up-weight" type="number" class="input" value="1" min="1" max="100">
+                    </div>
+                </div>
+            `, async () => {
+                try {
+                    await api('POST', '/upstreams', {
+                        name: document.getElementById('up-name').value.trim(),
+                        base_url: document.getElementById('up-url').value.trim(),
+                        api_key: document.getElementById('up-key').value.trim(),
+                        weight: parseInt(document.getElementById('up-weight').value) || 1,
+                        enabled: true
+                    });
+                    closeModal();
+                    showToast('上游节点添加成功');
+                    loadUpstreams();
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+        }
+
+        function showEditUpstream(id) {
+            const up = upstreamsData.find(u => u.id === id);
+            if (!up) return;
+
+            showModal('编辑上游节点', `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">名称</label>
+                        <input id="edit-up-name" class="input" value="${up.name || ''}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Base URL</label>
+                        <input id="edit-up-url" class="input font-mono" value="${up.base_url}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">API Key</label>
+                        <input id="edit-up-key" type="password" class="input font-mono" value="${up.api_key || ''}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">权重</label>
+                        <input id="edit-up-weight" type="number" class="input" value="${up.weight || 1}" min="1" max="100">
+                    </div>
+                </div>
+            `, async () => {
+                try {
+                    const body = {
+                        name: document.getElementById('edit-up-name').value.trim(),
+                        base_url: document.getElementById('edit-up-url').value.trim(),
+                        weight: parseInt(document.getElementById('edit-up-weight').value) || 1
+                    };
+                    const keyVal = document.getElementById('edit-up-key').value.trim();
+                    if (keyVal) body.api_key = keyVal;
+
+                    await api('PUT', `/upstreams/${id}`, body);
+                    closeModal();
+                    showToast('上游节点更新成功');
+                    loadUpstreams();
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+        }
+
+        async function toggleUpstream(id, enabled) {
+            try {
+                await api('PATCH', `/upstreams/${id}`, { enabled });
+                showToast(`上游节点已${enabled ? '启用' : '禁用'}`);
+                loadUpstreams();
+            } catch (e) {
+                showToast(e.message, 'error');
+            }
+        }
+
+        async function testUpstream(id) {
+            const btn = event.target.closest('button');
+            const origHtml = btn.innerHTML;
+            btn.innerHTML = '<div class="spinner" style="width:14px;height:14px"></div>';
+            btn.disabled = true;
+
+            try {
+                const res = await api('POST', `/upstreams/${id}/test`);
+                const result = res.data || {};
+                if (result.status === 'ok') {
+                    showToast(`连接成功 (${result.latency_ms}ms)`);
+                } else {
+                    showToast(`连接失败: ${result.error || '状态码 ' + result.status_code}`, 'error');
+                }
+            } catch (e) {
+                showToast(e.message, 'error');
+            } finally {
+                btn.innerHTML = origHtml;
+                btn.disabled = false;
+                lucide.createIcons();
+            }
+        }
+
+        function deleteUpstream(id, name) {
+            showModal('确认删除', `
+                <p class="text-slate-600">确定要删除上游节点 <strong>"${name}"</strong> 吗？此操作不可撤销。</p>
+            `, async () => {
+                try {
+                    await api('DELETE', `/upstreams/${id}`);
+                    closeModal();
+                    showToast('上游节点已删除');
+                    loadUpstreams();
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+        }
+
+        // 显示指定上游的模型列表
+        async function showUpstreamModels(id, name) {
+            try {
+                const res = await api('GET', `/upstreams/${id}/models`);
+                const data = res.data || {};
+                const models = data.models || [];
+                const lastUpdated = data.last_updated ? formatTime(data.last_updated) : '未更新';
+
+                showModal(`${name || '上游'} - 支持的模型`, `
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between text-sm text-slate-500">
+                            <span>共 ${models.length} 个模型</span>
+                            <span>最后更新: ${lastUpdated}</span>
+                        </div>
+                        ${models.length ? `
+                        <div class="max-h-80 overflow-y-auto">
+                            <div class="grid grid-cols-1 gap-2">
+                                ${models.map(m => `
+                                <div class="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
+                                    <code class="text-sm font-mono">${m}</code>
+                                </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        ` : `
+                        <div class="text-center py-8 text-slate-400">
+                            <p>暂无模型数据，请先刷新模型列表</p>
+                        </div>
+                        `}
+                    </div>
+                `);
+            } catch (e) {
+                showToast(e.message, 'error');
+            }
+        }
+
+        // 显示所有已知模型
+        async function showAllModels() {
+            try {
+                const res = await api('GET', '/models');
+                const data = res.data || {};
+                const models = data.models || [];
+
+                showModal('所有已知模型', `
+                    <div class="space-y-4">
+                        <div class="text-sm text-slate-500">
+                            共 ${models.length} 个模型（来自所有上游）
+                        </div>
+                        ${models.length ? `
+                        <div class="max-h-80 overflow-y-auto">
+                            <div class="grid grid-cols-1 gap-2">
+                                ${models.map(m => `
+                                <div class="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
+                                    <code class="text-sm font-mono">${m}</code>
+                                </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        ` : `
+                        <div class="text-center py-8 text-slate-400">
+                            <p>暂无模型数据，请先刷新模型列表</p>
+                        </div>
+                        `}
+                    </div>
+                `);
+            } catch (e) {
+                showToast(e.message, 'error');
+            }
+        }
+
+        // 刷新所有上游的模型列表
+        async function refreshAllModels() {
+            try {
+                await api('POST', '/models/refresh');
+                showToast('模型列表刷新已启动，请稍后查看');
+            } catch (e) {
+                showToast(e.message, 'error');
+            }
+        }
+
+        // ========== 模型管理 ==========
+        async function loadModels() {
+            const container = document.getElementById('tab-models');
+            container.innerHTML = `
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-xl font-semibold">模型管理</h2>
+                        <p class="text-sm text-slate-500 mt-1">查看所有上游支持的模型，用于模型感知路由</p>
+                    </div>
+                    <button onclick="refreshAllModels(); loadModels();" class="btn btn-primary btn-sm">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        刷新模型列表
+                    </button>
+                </div>
+                <div id="models-content">
+                    <div class="flex items-center justify-center py-20"><div class="spinner"></div></div>
+                </div>
+            `;
+            lucide.createIcons();
+
+            try {
+                // 并行获取所有模型和上游列表
+                const [modelsRes, upstreamsRes] = await Promise.all([
+                    api('GET', '/models'),
+                    api('GET', '/upstreams')
+                ]);
+
+                const allModels = modelsRes.data?.models || [];
+                const upstreams = upstreamsRes.data || [];
+
+                // 获取每个上游的模型列表
+                const upstreamModels = {};
+                for (const u of upstreams) {
+                    try {
+                        const res = await api('GET', `/upstreams/${u.id}/models`);
+                        upstreamModels[u.id] = {
+                            name: u.name,
+                            models: res.data?.models || [],
+                            lastUpdated: res.data?.last_updated
+                        };
+                    } catch (e) {
+                        upstreamModels[u.id] = { name: u.name, models: [], error: e.message };
+                    }
+                }
+
+                renderModelsView(allModels, upstreamModels);
+            } catch (e) {
+                document.getElementById('models-content').innerHTML = `
+                    <div class="text-center py-20 text-red-500">
+                        <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3"></i>
+                        <p>${e.message}</p>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        function renderModelsView(allModels, upstreamModels) {
+            const container = document.getElementById('models-content');
+
+            // 构建模型到上游的映射
+            const modelToUpstreams = {};
+            for (const [uid, data] of Object.entries(upstreamModels)) {
+                for (const model of data.models) {
+                    if (!modelToUpstreams[model]) {
+                        modelToUpstreams[model] = [];
+                    }
+                    modelToUpstreams[model].push(data.name);
+                }
+            }
+
+            container.innerHTML = `
+                <!-- 概览卡片 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="stat-card">
+                        <div class="text-sm text-slate-500 mb-1">上游节点数</div>
+                        <div class="text-2xl font-bold">${Object.keys(upstreamModels).length}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="text-sm text-slate-500 mb-1">已知模型数</div>
+                        <div class="text-2xl font-bold">${allModels.length}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="text-sm text-slate-500 mb-1">模型感知路由</div>
+                        <div class="text-2xl font-bold text-emerald-600">已启用</div>
+                    </div>
+                </div>
+
+                <!-- 各上游模型分布 -->
+                <div class="card p-5 mb-6">
+                    <h3 class="font-semibold mb-4">各上游支持的模型</h3>
+                    <div class="space-y-4">
+                        ${Object.entries(upstreamModels).map(([uid, data]) => `
+                        <div class="border border-slate-100 rounded-xl p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-violet-50 flex items-center justify-center">
+                                        <i data-lucide="server" class="w-4 h-4 text-violet-500"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium">${data.name || '未命名'}</div>
+                                        <div class="text-xs text-slate-400">${data.models.length} 个模型</div>
+                                    </div>
+                                </div>
+                                ${data.lastUpdated ? `
+                                <span class="text-xs text-slate-400">更新于 ${formatTime(data.lastUpdated)}</span>
+                                ` : ''}
+                            </div>
+                            ${data.models.length ? `
+                            <div class="flex flex-wrap gap-2">
+                                ${data.models.map(m => `
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-50 text-xs font-mono text-slate-600 border border-slate-100">
+                                    ${m}
+                                </span>
+                                `).join('')}
+                            </div>
+                            ` : `
+                            <div class="text-sm text-slate-400">暂无模型数据</div>
+                            `}
+                        </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- 所有模型列表 -->
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-4">所有已知模型 (${allModels.length})</h3>
+                    ${allModels.length ? `
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                        ${allModels.sort().map(m => `
+                        <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+                            <code class="text-sm font-mono">${m}</code>
+                            <span class="text-xs text-slate-400">${modelToUpstreams[m]?.length || 0} 个上游</span>
+                        </div>
+                        `).join('')}
+                    </div>
+                    ` : `
+                    <div class="text-center py-8 text-slate-400">
+                        <i data-lucide="package" class="w-12 h-12 mx-auto mb-3 opacity-50"></i>
+                        <p>暂无模型数据</p>
+                        <p class="text-sm mt-1">点击上方"刷新模型列表"按钮获取</p>
+                    </div>
+                    `}
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        // ========== Key 管理 ==========
+        let keysData = [];
+
+        async function loadKeys() {
+            const container = document.getElementById('tab-keys');
+            container.innerHTML = `
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-xl font-semibold">Key 管理</h2>
+                        <p class="text-sm text-slate-500 mt-1">管理 API 密钥的限流和并发配置</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="showBatchCreateKeys()" class="btn btn-secondary btn-sm">
+                            <i data-lucide="layers" class="w-4 h-4"></i>
+                            批量创建
+                        </button>
+                        <button onclick="showCreateKey()" class="btn btn-primary btn-sm">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            创建 Key
+                        </button>
+                    </div>
+                </div>
+                <div id="keys-content">
+                    <div class="flex items-center justify-center py-20"><div class="spinner"></div></div>
+                </div>
+            `;
+            lucide.createIcons();
+
+            try {
+                const res = await api('GET', '/keys');
+                keysData = res.data || [];
+                renderKeysTable();
+            } catch (e) {
+                document.getElementById('keys-content').innerHTML = `
+                    <div class="text-center py-20 text-red-500">
+                        <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3"></i>
+                        <p>${e.message}</p>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        function renderKeysTable() {
+            const container = document.getElementById('keys-content');
+            if (!keysData.length) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i data-lucide="key" class="w-12 h-12 mx-auto text-slate-300"></i>
+                        <p class="mt-3 text-slate-500">暂无 API Key</p>
+                        <button onclick="showCreateKey()" class="btn btn-primary btn-sm mt-4">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            创建第一个 Key
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>名称</th>
+                                <th>Key</th>
+                                <th>限流</th>
+                                <th>并发</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                                <th class="text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${keysData.map(k => `
+                            <tr>
+                                <td class="font-medium">${k.name || '-'}</td>
+                                <td>
+                                    <div class="flex items-center gap-2">
+                                        <code class="key-display text-xs">${maskKey(k.key)}</code>
+                                        <button onclick="copyToClipboard('${k.key}')" class="p-1 hover:bg-slate-100 rounded transition-colors" title="复制完整 Key">
+                                            <i data-lucide="copy" class="w-3.5 h-3.5 text-slate-400"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="text-sm">${formatNumber(k.rate_limit)} <span class="text-slate-400">req/min</span></span>
+                                </td>
+                                <td>
+                                    <span class="text-sm">${k.concurrency_limit} <span class="text-slate-400">并发</span></span>
+                                </td>
+                                <td>
+                                    <span class="badge ${k.enabled ? 'badge-success' : 'badge-danger'}">
+                                        <i data-lucide="circle" class="w-2 h-2 fill-current"></i>
+                                        ${k.enabled ? '启用' : '禁用'}
+                                    </span>
+                                </td>
+                                <td class="text-sm text-slate-500">${formatTime(k.created_at)}</td>
+                                <td class="text-right">
+                                    <div class="flex items-center justify-end gap-1">
+                                        <button onclick="toggleKey(${k.id}, ${!k.enabled})" class="btn btn-sm ${k.enabled ? 'btn-warning' : 'btn-success'}" style="padding:4px 10px;font-size:12px">
+                                            ${k.enabled ? '禁用' : '启用'}
+                                        </button>
+                                        <button onclick="showEditKey(${k.id})" class="p-1.5 hover:bg-slate-100 rounded-lg transition-colors" title="编辑">
+                                            <i data-lucide="pencil" class="w-4 h-4 text-slate-500"></i>
+                                        </button>
+                                        <button onclick="deleteKey(${k.id}, '${k.name || maskKey(k.key)}')" class="p-1.5 hover:bg-red-50 rounded-lg transition-colors" title="删除">
+                                            <i data-lucide="trash-2" class="w-4 h-4 text-red-400"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function showCreateKey() {
+            showModal('创建 API Key', `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">名称</label>
+                        <input id="key-name" class="input" placeholder="例如：生产环境 Key">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Key 值（留空自动生成）</label>
+                        <input id="key-value" class="input font-mono" placeholder="sk-...">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1.5">限流（请求/分钟）</label>
+                            <input id="key-rate" type="number" class="input" value="60" min="1">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1.5">并发数</label>
+                            <input id="key-concurrency" type="number" class="input" value="10" min="1">
+                        </div>
+                    </div>
+                </div>
+            `, async () => {
+                const body = {
+                    name: document.getElementById('key-name').value.trim(),
+                    rate_limit: parseInt(document.getElementById('key-rate').value) || 60,
+                    concurrency_limit: parseInt(document.getElementById('key-concurrency').value) || 10,
+                    enabled: true
+                };
+                const keyVal = document.getElementById('key-value').value.trim();
+                if (keyVal) body.key = keyVal;
+
+                try {
+                    const res = await api('POST', '/keys', body);
+                    closeModal();
+                    showToast('Key 创建成功');
+                    // 显示完整 Key
+                    if (res.data?.key) {
+                        showModal('Key 创建成功', `
+                            <div class="space-y-4">
+                                <p class="text-sm text-slate-600">请保存以下 Key，它只会显示一次：</p>
+                                <div class="key-display p-4 break-all text-sm">${res.data.key}</div>
+                                <button onclick="copyToClipboard('${res.data.key}')" class="btn btn-secondary w-full">
+                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                                    复制 Key
+                                </button>
+                            </div>
+                        `);
+                    }
+                    loadKeys();
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+        }
+
+        function showBatchCreateKeys() {
+            showModal('批量创建 Key', `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">数量（1-100）</label>
+                        <input id="batch-count" type="number" class="input" value="5" min="1" max="100">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">名称前缀</label>
+                        <input id="batch-prefix" class="input" placeholder="Key">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1.5">限流（请求/分钟）</label>
+                            <input id="batch-rate" type="number" class="input" value="60" min="1">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1.5">并发数</label>
+                            <input id="batch-concurrency" type="number" class="input" value="10" min="1">
+                        </div>
+                    </div>
+                </div>
+            `, async () => {
+                try {
+                    const count = parseInt(document.getElementById('batch-count').value) || 5;
+                    const res = await api('POST', '/keys/batch', {
+                        count,
+                        name_prefix: document.getElementById('batch-prefix').value.trim() || 'Key',
+                        rate_limit: parseInt(document.getElementById('batch-rate').value) || 60,
+                        concurrency_limit: parseInt(document.getElementById('batch-concurrency').value) || 10
+                    });
+                    closeModal();
+                    const keys = res.data || [];
+                    showToast(`成功创建 ${keys.length || count} 个 Key`);
+                    // 显示所有 Key
+                    if (keys.length) {
+                        showModal('批量创建成功', `
+                            <div class="space-y-3">
+                                <p class="text-sm text-slate-600">请保存以下 Key 列表：</p>
+                                <div class="max-h-60 overflow-y-auto space-y-2">
+                                    ${keys.map(k => `
+                                    <div class="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
+                                        <code class="text-xs font-mono">${k.key}</code>
+                                        <button onclick="copyToClipboard('${k.key}')" class="p-1 hover:bg-slate-200 rounded">
+                                            <i data-lucide="copy" class="w-3 h-3 text-slate-400"></i>
+                                        </button>
+                                    </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `);
+                    }
+                    loadKeys();
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+        }
+
+        function showEditKey(id) {
+            const key = keysData.find(k => k.id === id);
+            if (!key) return;
+
+            showModal('编辑 Key', `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">名称</label>
+                        <input id="edit-key-name" class="input" value="${key.name || ''}">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1.5">限流（请求/分钟）</label>
+                            <input id="edit-key-rate" type="number" class="input" value="${key.rate_limit}" min="1">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1.5">并发数</label>
+                            <input id="edit-key-concurrency" type="number" class="input" value="${key.concurrency_limit}" min="1">
+                        </div>
+                    </div>
+                </div>
+            `, async () => {
+                try {
+                    await api('PUT', `/keys/${id}`, {
+                        name: document.getElementById('edit-key-name').value.trim(),
+                        rate_limit: parseInt(document.getElementById('edit-key-rate').value),
+                        concurrency_limit: parseInt(document.getElementById('edit-key-concurrency').value)
+                    });
+                    closeModal();
+                    showToast('Key 更新成功');
+                    loadKeys();
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+        }
+
+        async function toggleKey(id, enabled) {
+            try {
+                await api('PATCH', `/keys/${id}`, { enabled });
+                showToast(`Key 已${enabled ? '启用' : '禁用'}`);
+                loadKeys();
+            } catch (e) {
+                showToast(e.message, 'error');
+            }
+        }
+
+        function deleteKey(id, name) {
+            showModal('确认删除', `
+                <p class="text-slate-600">确定要删除 Key <strong>"${name}"</strong> 吗？此操作不可撤销。</p>
+            `, async () => {
+                try {
+                    await api('DELETE', `/keys/${id}`);
+                    closeModal();
+                    showToast('Key 已删除');
+                    loadKeys();
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+        }
+
+        // ========== 系统总览 ==========
+        let overviewRefreshTimer = null;
+
+        async function loadOverview() {
+            const container = document.getElementById('tab-overview');
+            container.innerHTML = `
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-xl font-semibold">系统总览</h2>
+                        <p class="text-sm text-slate-500 mt-1">实时监控系统运行状态</p>
+                    </div>
+                    <button onclick="loadOverview()" class="btn btn-secondary btn-sm">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        刷新
+                    </button>
+                </div>
+                <div id="overview-content">
+                    <div class="flex items-center justify-center py-20"><div class="spinner"></div></div>
+                </div>
+            `;
+            lucide.createIcons();
+
+            try {
+                const [overview, health] = await Promise.all([
+                    api('GET', '/status/overview'),
+                    api('GET', '/status/upstreams/health')
+                ]);
+
+                const stats = overview.data || {};
+                const upstreams = health.data || [];
+
+                document.getElementById('overview-content').innerHTML = `
+                    <!-- 统计卡片 -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <div class="stat-card">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-sm text-slate-500">API Keys</span>
+                                <div class="stat-icon bg-blue-50"><i data-lucide="key" class="w-5 h-5 text-blue-500"></i></div>
+                            </div>
+                            <div class="text-3xl font-bold">${formatNumber(stats.total_keys || 0)}</div>
+                            <div class="text-sm text-slate-500 mt-1">
+                                <span class="text-emerald-500">${stats.enabled_keys || 0}</span> 启用
+                                <span class="mx-1">·</span>
+                                <span class="text-slate-400">${(stats.total_keys || 0) - (stats.enabled_keys || 0)}</span> 禁用
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-sm text-slate-500">上游节点</span>
+                                <div class="stat-icon bg-violet-50"><i data-lucide="server" class="w-5 h-5 text-violet-500"></i></div>
+                            </div>
+                            <div class="text-3xl font-bold">${formatNumber(stats.total_upstreams || 0)}</div>
+                            <div class="text-sm text-slate-500 mt-1">
+                                <span class="text-emerald-500">${stats.enabled_upstreams || 0}</span> 启用
+                                <span class="mx-1">·</span>
+                                <span class="text-slate-400">${(stats.total_upstreams || 0) - (stats.enabled_upstreams || 0)}</span> 禁用
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-sm text-slate-500">今日请求</span>
+                                <div class="stat-icon bg-emerald-50"><i data-lucide="activity" class="w-5 h-5 text-emerald-500"></i></div>
+                            </div>
+                            <div class="text-3xl font-bold">${formatNumber(stats.total_requests_today || 0)}</div>
+                            <div class="text-sm text-slate-500 mt-1">
+                                运行 ${Math.floor((stats.uptime_seconds || 0) / 3600)}h ${Math.floor(((stats.uptime_seconds || 0) % 3600) / 60)}m
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-sm text-slate-500">今日 Token</span>
+                                <div class="stat-icon bg-amber-50"><i data-lucide="coins" class="w-5 h-5 text-amber-500"></i></div>
+                            </div>
+                            <div class="text-3xl font-bold">${formatNumber(stats.total_tokens_today || 0)}</div>
+                            <div class="text-sm text-slate-500 mt-1">
+                                v${stats.version || '1.0.0'}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 上游健康状态 -->
+                    <div class="card p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold">上游节点状态</h3>
+                            <span class="badge badge-info">${upstreams.length} 个节点</span>
+                        </div>
+                        ${upstreams.length ? `
+                        <div class="grid gap-3">
+                            ${upstreams.map(u => `
+                            <div class="flex items-center justify-between p-4 rounded-xl border border-slate-100 hover:border-slate-200 transition-colors">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-10 h-10 rounded-lg ${u.enabled ? 'bg-emerald-50' : 'bg-slate-100'} flex items-center justify-center">
+                                        <i data-lucide="server" class="w-5 h-5 ${u.enabled ? 'text-emerald-500' : 'text-slate-400'}"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium">${u.name || '未命名'}</div>
+                                        <div class="text-sm text-slate-500 font-mono">${u.base_url}</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="text-right text-sm">
+                                        <div class="text-slate-500">权重: <span class="font-medium text-slate-700">${u.weight || 1}</span></div>
+                                    </div>
+                                    ${u.circuit_breaker ? `
+                                    <div class="flex items-center gap-2">
+                                        <span class="badge ${u.circuit_breaker.state === 'closed' ? 'badge-success' : u.circuit_breaker.state === 'open' ? 'badge-danger' : 'badge-warning'}">
+                                            ${u.circuit_breaker.state === 'closed' ? '正常' : u.circuit_breaker.state === 'open' ? '熔断' : '半开'}
+                                        </span>
+                                        <span class="text-xs text-slate-400">失败 ${u.circuit_breaker.total_failures || 0} 次</span>
+                                    </div>
+                                    ` : `
+                                    <span class="badge ${u.enabled ? 'badge-success' : 'badge-danger'}">${u.enabled ? '启用' : '禁用'}</span>
+                                    `}
+                                </div>
+                            </div>
+                            `).join('')}
+                        </div>
+                        ` : `
+                        <div class="empty-state">
+                            <i data-lucide="server-off" class="w-12 h-12 mx-auto text-slate-300"></i>
+                            <p class="mt-3">暂无上游节点</p>
+                        </div>
+                        `}
+                    </div>
+                `;
+                lucide.createIcons();
+            } catch (e) {
+                document.getElementById('overview-content').innerHTML = `
+                    <div class="text-center py-20 text-red-500">
+                        <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3"></i>
+                        <p>${e.message}</p>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        // 页面加载时检查认证状态
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            if (adminToken) {
+                initApp();
+            }
+        });
+    </script>
+</body>
+</html>

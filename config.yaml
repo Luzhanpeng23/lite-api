@@ -1,0 +1,43 @@
+# OpenAI 兼容代理配置文件
+# 所有参数均有默认值，可按需修改
+
+server:
+  host: "0.0.0.0"
+  port: 8080
+
+database:
+  driver: "sqlite"          # sqlite 或 postgres
+  dsn: "openai-proxy.db"   # SQLite: 文件路径; PostgreSQL: "host=localhost user=xxx password=xxx dbname=xxx port=5432 sslmode=disable"
+
+admin:
+  token: "change-me-to-a-secure-token"  # Admin API 鉴权 Token
+
+rate:
+  default_rps: 10.0           # 默认每秒请求数（key 未指定时使用）
+  default_concurrency: 5      # 默认并发数（key 未指定时使用）
+
+proxy:
+  max_idle_conns: 1000
+  max_idle_conns_per_host: 100
+  max_conns_per_host: 300
+  idle_conn_timeout_sec: 90
+  keep_alive_sec: 30
+  response_header_timeout_sec: 30
+  dial_timeout_sec: 10
+
+retry:
+  max_retries: 3
+  initial_interval_ms: 500
+  max_interval_sec: 5
+  max_elapsed_time_sec: 10
+
+circuit:
+  failure_rate_threshold: 0.6   # 失败率阈值（60%）
+  min_requests: 5               # 最小请求数才计算失败率
+  open_timeout_sec: 30          # 熔断恢复超时
+  half_open_max_requests: 3     # 半开状态最大请求数
+
+log:
+  buffer_size: 10000       # 日志 channel 缓冲大小
+  batch_size: 100          # 批量写入大小
+  flush_interval_ms: 2000  # flush 间隔（毫秒）
